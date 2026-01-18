@@ -1,0 +1,37 @@
+# API Keys and Secrets
+config/api_keys.txt
+
+# Output files (translations and attachments)
+output/translations/*
+output/attachments/*
+
+# Keep directory structure but ignore contents
+!output/translations/.gitkeep
+!output/attachments/.gitkeep
+
+# Logs
+logs/*.log
+
+# Data files (processed message IDs)
+data/processed_message_ids.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Temporary files
+*.tmp
+*.bak
+*~
+.claude/
