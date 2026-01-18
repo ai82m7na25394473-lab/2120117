@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <!-- 唯一識別標籤 -->
+    <key>Label</key>
+    <string>com.user.mailtranslation</string>
+
+    <!-- 執行的腳本路徑 -->
+    <key>ProgramArguments</key>
+    <array>
+        <string>/bin/bash</string>
+        <string>/Users/ivan/claude-code-lab/scripts/run_phase_d.sh</string>
+    </array>
+
+    <!-- 工作目錄 -->
+    <key>WorkingDirectory</key>
+    <string>/Users/ivan/claude-code-lab</string>
+
+    <!-- 執行時間：每天早上 10:00 -->
+    <key>StartCalendarInterval</key>
+    <dict>
+        <key>Hour</key>
+        <integer>10</integer>
+        <key>Minute</key>
+        <integer>0</integer>
+    </dict>
+
+    <!-- 開機後自動載入 -->
+    <key>RunAtLoad</key>
+    <false/>
+
+    <!-- 標準輸出日誌 -->
+    <key>StandardOutPath</key>
+    <string>/Users/ivan/claude-code-lab/logs/schedule_stdout.log</string>
+
+    <!-- 錯誤輸出日誌 -->
+    <key>StandardErrorPath</key>
+    <string>/Users/ivan/claude-code-lab/logs/schedule_stderr.log</string>
+
+    <!-- 環境變數 -->
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>PATH</key>
+        <string>/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+    </dict>
+
+    <!-- 保持運行（設為 false，因為是定時任務而非常駐服務） -->
+    <key>KeepAlive</key>
+    <false/>
+</dict>
+</plist>
