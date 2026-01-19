@@ -12,10 +12,20 @@ NC='\033[0m' # No Color
 
 # 配置
 PROJECT_DIR="/Users/ivan/claude-code-lab"
+
+# 定時排程
 PLIST_PATH="$HOME/Library/LaunchAgents/com.user.mailtranslation.plist"
 LABEL="com.user.mailtranslation"
 STDOUT_LOG="$PROJECT_DIR/logs/schedule_stdout.log"
 STDERR_LOG="$PROJECT_DIR/logs/schedule_stderr.log"
+
+# 開機補執行排程
+PLIST_ONLOGIN_PATH="$HOME/Library/LaunchAgents/com.user.mailtranslation.onlogin.plist"
+LABEL_ONLOGIN="com.user.mailtranslation.onlogin"
+ONLOGIN_LOG="$PROJECT_DIR/logs/check_and_run.log"
+
+# 執行紀錄檔
+EXECUTION_LOG="$PROJECT_DIR/data/last_execution_date.txt"
 
 echo "========================================="
 echo "  Phase G - 排程狀態檢查"
@@ -26,12 +36,41 @@ echo ""
 # 1. 檢查排程載入狀態
 # ==========================================
 echo -e "${BLUE}【排程載入狀態】${NC}"
+
+# 定時排程
 if launchctl list | grep -q "$LABEL"; then
-    echo -e "${GREEN}✓ 排程已載入${NC}"
+    echo -e "${GREEN}✓ 定時排程已載入${NC} (每天 10:00)"
     SCHEDULE_LOADED=true
 else
-    echo -e "${RED}✗ 排程未載入${NC}"
+    echo -e "${RED}✗ 定時排程未載入${NC}"
     SCHEDULE_LOADED=false
+fi
+
+# 開機補執行排程
+if launchctl list | grep -q "$LABEL_ONLOGIN"; then
+    echo -e "${GREEN}✓ 開機補執行排程已載入${NC}"
+    ONLOGIN_LOADED=true
+else
+    echo -e "${RED}✗ 開機補執行排程未載入${NC}"
+    ONLOGIN_LOADED=false
+fi
+echo ""
+
+# ==========================================
+# 1.5 檢查今日執行狀態
+# ==========================================
+echo -e "${BLUE}【今日執行狀態】${NC}"
+CURRENT_DATE=$(date +%Y-%m-%d)
+if [ -f "$EXECUTION_LOG" ]; then
+    LAST_EXECUTION=$(cat "$EXECUTION_LOG" | tr -d '[:space:]')
+    if [ "$LAST_EXECUTION" = "$CURRENT_DATE" ]; then
+        echo -e "${GREEN}✓ 今天已執行${NC} ($LAST_EXECUTION)"
+    else
+        echo -e "${YELLOW}⚠ 今天尚未執行${NC}"
+        echo "  上次執行: $LAST_EXECUTION"
+    fi
+else
+    echo -e "${YELLOW}⚠ 無執行紀錄${NC}"
 fi
 echo ""
 
@@ -39,9 +78,10 @@ echo ""
 # 2. 檢查配置檔
 # ==========================================
 echo -e "${BLUE}【配置檔狀態】${NC}"
+
+# 定時排程配置
 if [ -f "$PLIST_PATH" ]; then
-    echo -e "${GREEN}✓ 配置檔存在${NC}"
-    echo "  路徑: $PLIST_PATH"
+    echo -e "${GREEN}✓ 定時排程配置檔存在${NC}"
 
     # 讀取執行時間
     HOUR=$(/usr/libexec/PlistBuddy -c "Print :StartCalendarInterval:Hour" "$PLIST_PATH" 2>/dev/null)
@@ -51,8 +91,15 @@ if [ -f "$PLIST_PATH" ]; then
         echo -e "  執行時間: 每天 ${GREEN}$(printf "%02d:%02d" $HOUR $MINUTE)${NC}"
     fi
 else
-    echo -e "${RED}✗ 配置檔不存在${NC}"
-    echo "  預期路徑: $PLIST_PATH"
+    echo -e "${RED}✗ 定時排程配置檔不存在${NC}"
+fi
+
+# 開機補執行配置
+if [ -f "$PLIST_ONLOGIN_PATH" ]; then
+    echo -e "${GREEN}✓ 開機補執行配置檔存在${NC}"
+    echo "  補執行時間窗口: 10:00 - 18:00"
+else
+    echo -e "${RED}✗ 開機補執行配置檔不存在${NC}"
 fi
 echo ""
 
@@ -149,12 +196,18 @@ fi
 # ==========================================
 # 6. 故障診斷提示
 # ==========================================
-if [ "$SCHEDULE_LOADED" = false ]; then
+if [ "$SCHEDULE_LOADED" = false ] || [ "$ONLOGIN_LOADED" = false ]; then
     echo -e "${YELLOW}【故障診斷】${NC}"
-    echo "排程未載入，可能的原因："
-    echo "  1. 尚未安裝排程 → 執行: ./scripts/setup_schedule.sh"
-    echo "  2. 排程已被停用 → 執行: launchctl load $PLIST_PATH"
-    echo "  3. 配置檔不存在 → 檢查: $PLIST_PATH"
+    if [ "$SCHEDULE_LOADED" = false ]; then
+        echo "定時排程未載入，可能的原因："
+        echo "  1. 尚未安裝排程 → 執行: ./scripts/setup_schedule.sh"
+        echo "  2. 排程已被停用 → 執行: launchctl load $PLIST_PATH"
+    fi
+    if [ "$ONLOGIN_LOADED" = false ]; then
+        echo "開機補執行排程未載入，可能的原因："
+        echo "  1. 尚未安裝排程 → 執行: ./scripts/setup_schedule.sh"
+        echo "  2. 排程已被停用 → 執行: launchctl load $PLIST_ONLOGIN_PATH"
+    fi
     echo ""
 fi
 
@@ -164,17 +217,21 @@ fi
 echo "========================================="
 echo "  摘要"
 echo "========================================="
-if [ "$SCHEDULE_LOADED" = true ]; then
-    echo -e "${GREEN}✓ 排程運作正常${NC}"
+if [ "$SCHEDULE_LOADED" = true ] && [ "$ONLOGIN_LOADED" = true ]; then
+    echo -e "${GREEN}✓ 所有排程運作正常${NC}"
+elif [ "$SCHEDULE_LOADED" = true ]; then
+    echo -e "${YELLOW}⚠ 定時排程正常，開機補執行未運作${NC}"
+elif [ "$ONLOGIN_LOADED" = true ]; then
+    echo -e "${YELLOW}⚠ 開機補執行正常，定時排程未運作${NC}"
 else
-    echo -e "${RED}✗ 排程未運作${NC}"
+    echo -e "${RED}✗ 所有排程未運作${NC}"
 fi
 echo ""
 
 echo "常用指令："
-echo "  • 查看完整標準輸出: tail -f $STDOUT_LOG"
-echo "  • 查看完整錯誤輸出: tail -f $STDERR_LOG"
+echo "  • 查看定時排程日誌: tail -f $STDOUT_LOG"
+echo "  • 查看開機檢查日誌: tail -f $ONLOGIN_LOG"
 echo "  • 手動執行一次: $PROJECT_DIR/scripts/run_phase_d.sh"
 echo "  • 停用排程: ./scripts/disable_schedule.sh"
-echo "  • 重新載入排程: launchctl unload $PLIST_PATH && launchctl load $PLIST_PATH"
+echo "  • 重新安裝排程: ./scripts/setup_schedule.sh"
 echo ""

@@ -128,3 +128,61 @@ For each phase:
   - 視為我同意你上一個提出的計畫
   - 你可以依照該計畫進行下一步
 
+## Git Setup & Safe Backup Workflow (Required)
+
+You are responsible for managing Git safely for this project.
+
+### When Git is not initialized
+If `.git/` does not exist in the project root, do the following **automatically**:
+
+1) Verify we are in the project root:
+   - Run `pwd` and `ls` and confirm this looks like the repository root (contains README/requirements/scripts/etc.).
+   - If it looks wrong, ask me for the correct path and do not proceed.
+
+2) Initialize Git:
+   - Run `git init`
+   - Run `git branch -M main`
+
+3) Create/Update `.gitignore` (do not overwrite existing rules):
+   - Ensure `.claude/` is ignored.
+   - Also ignore common secrets and noise files:
+     - `.env`, `*.key`, `*.pem`, `secrets.*`, `**/credentials*`
+     - `node_modules/`, `dist/`, `build/`, `__pycache__/`, `.DS_Store`, `.vscode/`, `.idea/`
+   - If `.gitignore` already exists, append only missing rules and avoid duplicates.
+
+4) Safety scan before first commit:
+   - Run `git status` and summarize untracked files.
+   - Search for likely secrets (do not print secret contents):
+     - `grep -R "ANTHROPIC_API_KEY\|OPENAI_API_KEY\|AWS_ACCESS_KEY_ID\|BEGIN PRIVATE KEY\|ssh-rsa\|password=" -n . 2>/dev/null || true`
+   - If any suspicious files exist, stop and ask me what to do (ignore/remove/keep).
+
+5) First commit:
+   - Stage only safe files (`git add -A` after I confirm the file list is safe).
+   - Create the first commit with a clear message, e.g. `Initial commit`.
+
+### When Git is initialized (normal daily workflow)
+For any meaningful change you make:
+1) Show me:
+   - `git status`
+   - `git diff --stat`
+2) Propose a commit message.
+3) Wait for my explicit approval: **"OK to commit"**
+4) Then run:
+   - `git add -A`
+   - `git commit -m "<message>"`
+
+### Remote push is ALWAYS optional and requires explicit approval
+After a successful commit:
+1) Check whether a remote named `origin` exists:
+   - `git remote -v`
+2) If no remote exists, ask me whether to create a GitHub repo and which owner/repo name to use.
+3) If a remote exists, you must ask:
+   - **"Do you want me to push to GitHub now? (yes/no)"**
+4) Only if I answer **yes**, then run:
+   - `git push`
+Otherwise, do nothing.
+
+### Never do these without asking
+- Never push automatically.
+- Never commit or add files that contain secrets.
+- Never add `.claude/` or any credentials to Git.
